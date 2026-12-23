@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Supreme · Criador de rotina</title>
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="icone.png">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:ital,wght@1,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header class="topo">
+  <img src="logo.png" alt="Supreme Fitness Academy">
+  <h1>Criador de rotina<small>Para o professor</small></h1>
+</header>
+<main>
+  <p class="aviso">Preencha o nome do aluno e os exercícios de cada dia. Um exercício por linha, no formato <b>Nome | séries</b>. Sem o número, vale 3 séries.</p>
+  <label class="c" for="nome">Nome do aluno</label>
+  <input id="nome" placeholder="Ex.: Maria Silva" autocomplete="off">
+  <label class="c" for="zap" style="margin-top:12px">Seu WhatsApp, com DDD (só números)</label>
+  <input id="zap" inputmode="numeric" placeholder="Ex.: 11999998888" autocomplete="off">
+  <div id="dias"></div>
+  <button class="btn" id="gerar">Gerar link do aluno</button>
+  <div id="res"></div>
+</main>
+<script>
+(function () {
+  var DIAS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+  var EX = { 'Segunda': 'Agachamento | 3\nCadeira extensora | 3', 'Terça': '', 'Quarta': '', 'Quinta': '', 'Sexta': '', 'Sábado': '' };
+  var box = document.getElementById('dias'), h = '';
+  DIAS.forEach(function (d) {
+    h += '<h2>' + d + '</h2><textarea data-dia="' + d + '" placeholder="Puxada frontal | 3&#10;Remada articulada | 3"></textarea>';
+  });
+  box.innerHTML = h;
+  try { document.getElementById('zap').value = localStorage.getItem('supreme:zap') || ''; } catch (e) {}
+
+  function enc(o) {
+    var b = btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+    return b.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+  document.getElementById('gerar').addEventListener('click', function () {
+    var nome = document.getElementById('nome').value.trim();
+    var zap = document.getElementById('zap').value.replace(/\D/g, '');
+    var res = document.getElementById('res');
+    if (!nome) { res.innerHTML = '<p class="aviso">Digite o nome do aluno.</p>'; return; }
+    if (zap && zap.length <= 11) zap = '55' + zap;
+    try { localStorage.setItem('supreme:zap', document.getElementById('zap').value); } catch (e) {}
+    var d = {}, total = 0;
+    document.querySelectorAll('textarea[data-dia]').forEach(function (t) {
+      var lista = [];
+      t.value.split('\n').forEach(function (l) {
+        l = l.trim(); if (!l) return;
+        var p = l.split('|'), e = p[0].trim(), s = parseInt((p[1] || '').trim(), 10);
+        if (!e) return;
+        lista.push({ e: e, s: (s > 0 && s <= 8) ? s : 3 });
+      });
+      if (lista.length) { d[t.dataset.dia] = lista; total += lista.length; }
+    });
+    if (!total) { res.innerHTML = '<p class="aviso">Coloque pelo menos um exercício.</p>'; return; }
+    var cfg = { n: nome, p: zap, d: d };
+    var link = new URL('index.html', location.href).href.split('#')[0] + '#c=' + enc(cfg);
+    var msg = 'Olá, ' + nome.split(' ')[0] + '! Esse é o seu treino da consultoria Supreme: ' + link + '\n\nAbra no celular, escolha o dia, anote a carga e as repetições de cada série e, no fim, toque em "Gerar resumo do treino" para me mandar. Dica: adicione o link à tela inicial do celular.';
+    res.innerHTML = '<h2>Link do aluno</h2><div class="caixa" id="lk"></div>' +
+      '<a class="btn" id="abrir" target="_blank" rel="noopener">Abrir como aluno (testar)</a>' +
+      '<button class="btn sec" id="cpl">Copiar só o link</button>' +
+      '<h2>Mensagem pronta</h2><div class="caixa" id="mg"></div>' +
+      '<button class="btn sec" id="cpm">Copiar mensagem</button><div class="aviso" id="ok"></div>';
+    document.getElementById('lk').textContent = link;
+    document.getElementById('mg').textContent = msg;
+    document.getElementById('abrir').href = link;
+    function copiar(t) {
+      var ok = document.getElementById('ok');
+      try { navigator.clipboard.writeText(t).then(function () { ok.innerHTML = '<span class="ok">Copiado.</span>'; }, function () { ok.textContent = 'Não consegui copiar. Segure o texto e copie.'; }); }
+      catch (e) { ok.textContent = 'Não consegui copiar. Segure o texto e copie.'; }
+    }
+    document.getElementById('cpl').onclick = function () { copiar(link); };
+    document.getElementById('cpm').onclick = function () { copiar(msg); };
+    res.scrollIntoView({ behavior: 'smooth' });
+  });
+})();
+</script>
+</body>
+</html>
